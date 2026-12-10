@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RoleForge Negotiation Studio | Modular AI Role &amp; RAG Platform</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Cpath d='M8 23V9h8.5c3.2 0 5.5 1.8 5.5 4.7 0 2.1-1.2 3.7-3.2 4.3L23 23h-4.2l-3.6-4.4H12V23H8zm4-7.6h4.1c1.3 0 2.1-.6 2.1-1.7s-.8-1.6-2.1-1.6H12v3.3z' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">RF</div>
+        <div class="brand-copy">
+          <div class="brand-title" data-i18n="brandTitle">RoleForge Negotiation Studio</div>
+          <div class="brand-sub" data-i18n="brandSub">Modular AI Role Engine + Isolated pgvector RAG + Quantitative Rubric</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="pill pill-emerald" id="modeBadge" data-i18n="modeBadge">Zero-Key Offline Mode</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="toggleDocsBtn" data-i18n="openDocsBtn">Knowledge Docs</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="openCustomRoleBtn" data-i18n="newRoleBtn">+ Custom Role</button>
+        <div class="lang-switch" role="group" aria-label="Language toggle">
+          <button type="button" class="lang-btn" data-lang="zh" id="langZhBtn">中文</button>
+          <button type="button" class="lang-btn" data-lang="en" id="langEnBtn">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="studio-shell">
+    <!-- Left Rail: Role Switcher & Guardrails -->
+    <aside class="panel rail-left">
+      <div class="panel-head">
+        <h2 data-i18n="rolesHeading">Negotiation Roles</h2>
+        <span class="meta-tag" id="roleCountBadge">3</span>
+      </div>
+      <div class="role-list" id="roleList"></div>
+
+      <section class="guardrail-card" aria-label="Role guardrails">
+        <div class="guardrail-title" data-i18n="guardrailsTitle">Active Role Guardrails</div>
+        <div class="kv-grid">
+          <div class="kv-item">
+            <span class="kv-label" data-i18n="tenantScopeLabel">Isolated Scope</span>
+            <code class="kv-code" id="scopeCode">-</code>
+          </div>
+          <div class="kv-item">
+            <span class="kv-label" data-i18n="anchorLabel">Opening Anchor</span>
+            <strong class="kv-val" id="anchorVal">-</strong>
+          </div>
+          <div class="kv-item">
+            <span class="kv-label" data-i18n="floorLabel">Concession Floor</span>
+            <strong class="kv-val kv-floor" id="floorVal">-</strong>
+          </div>
+          <div class="kv-item">
+            <span class="kv-label" data-i18n="providerLabel">LLM Gateway</span>
+            <code class="kv-code" id="providerVal">offline_deterministic</code>
+          </div>
+        </div>
+        <div class="guardrail-block">
+          <div class="kv-label" data-i18n="objectiveLabel">Objective</div>
+          <p class="small-copy" id="objectiveText"></p>
+        </div>
+        <div class="guardrail-block">
+          <div class="kv-label" data-i18n="batnaLabel">BATNA Fallback</div>
+          <p class="small-copy" id="batnaText"></p>
+        </div>
+        <div class="attr-chips" id="customAttrChips"></div>
+      </section>
+    </aside>
+
+    <!-- Center Workspace: Live Multi-Turn Dialogue -->
+    <section class="panel workspace-center">
+      <div class="panel-head workspace-head">
+        <div>
+          <h1 class="active-role-title" id="activeRoleTitle">-</h1>
+          <div class="counterpart-line">
+            <span class="meta-label" data-i18n="counterpartPrefix">Counterpart:</span>
+            <span id="activeCounterpart">-</span>
+          </div>
+        </div>
+        <div class="workspace-head-actions">
+          <span class="pill pill-slate" id="offerStatusPill">-</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="resetChatBtn" data-i18n="resetBtn">Reset</button>
+        </div>
+      </div>
+
+      <div class="persona-banner" id="personaBanner"></div>
+
+      <div class="chat-feed" id="chatFeed" aria-live="polite"></div>
+
+      <div class="quick-prompts">
+        <div class="quick-label" data-i18n="quickPromptsLabel">1-Click Test Tactics:</div>
+        <div class="chip-row" id="quickPromptChips"></div>
+      </div>
+
+      <form class="composer" id="chatForm">
+        <label class="sr-only" for="chatInput" data-i18n="inputAria">Enter negotiation message</label>
+        <input
+          type="text"
+          id="chatInput"
+          class="chat-input"
+          autocomplete="off"
+          placeholder="State your offer, payment terms, or fallback..."
+        />
+        <button type="submit" class="btn btn-primary" id="sendBtn" data-i18n="sendBtn">Send Turn</button>
+      </form>
+    </section>
+
+    <!-- Right Rail: Quantitative Rubric & Debrief Export -->
+    <aside class="panel rail-right">
+      <div class="panel-head">
+        <h2 data-i18n="rubricHeading">Quantitative Rubric</h2>
+        <span class="grade-pill grade-d" id="gradeBadge">0 / 100 · D</span>
+      </div>
+
+      <div class="radar-wrap">
+        <svg id="rubricRadar" viewBox="0 0 260 220" width="260" height="220" role="img" aria-label="4-axis rubric radar chart"></svg>
+      </div>
+
+      <div class="axis-bars" id="axisBars"></div>
+
+      <div class="rubric-lists">
+        <div class="feedback-group">
+          <div class="feedback-head feedback-good" data-i18n="strengthsHeading">Verified Strengths</div>
+          <ul class="feedback-ul" id="strengthsList"></ul>
+        </div>
+        <div class="feedback-group">
+          <div class="feedback-head feedback-warn" data-i18n="risksHeading">Risks &amp; Gaps</div>
+          <ul class="feedback-ul" id="risksList"></ul>
+        </div>
+        <div class="feedback-group">
+          <div class="feedback-head" data-i18n="citationsHeading">Grounded Citations</div>
+          <div class="cite-tags" id="sessionCitations"></div>
+        </div>
+      </div>
+
+      <div class="debrief-actions">
+        <button type="button" class="btn btn-primary btn-block" id="exportDebriefBtn" data-i18n="exportBtn">Export Markdown Debrief</button>
+        <div class="digest-line">
+          <span data-i18n="digestLabel">Digest:</span>
+          <code id="digestPreview">pending</code>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Isolated Knowledge-Doc Drawer -->
+  <div class="drawer-backdrop hidden" id="docsDrawerBackdrop">
+    <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="docsDrawerTitle">
+      <div class="drawer-head">
+        <div>
+          <h3 id="docsDrawerTitle" data-i18n="docsDrawerTitle">Isolated Knowledge Base (pgvector Scope)</h3>
+          <p class="small-copy" id="docsScopeSummary"></p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeDocsBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="isolation-bar">
+        <button type="button" class="btn btn-secondary btn-sm" id="runIsolationTestBtn" data-i18n="runIsolationBtn">Test Cross-Tenant Isolation</button>
+        <span class="isolation-result" id="isolationTestOutput"></span>
+      </div>
+
+      <div class="doc-list" id="docList"></div>
+
+      <form class="add-doc-form" id="addDocForm">
+        <div class="form-section-title" data-i18n="addDocHeading">Ingest New Scoped Policy Chunk</div>
+        <div class="form-row-2">
+          <input type="text" id="docIdInput" class="field-input" placeholder="DOC-CUSTOM-04" required />
+          <input type="text" id="docSectionInput" class="field-input" placeholder="7.1" value="7.1" required />
+        </div>
+        <input type="text" id="docTitleInput" class="field-input" placeholder="Custom Policy Title" required />
+        <textarea id="docContentInput" class="field-textarea" rows="3" placeholder="Paste concrete pricing, SLA, or legal guardrail text..." required></textarea>
+        <button type="submit" class="btn btn-primary btn-sm" data-i18n="ingestDocBtn">Ingest Into Active Role Scope</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Role Modal -->
+  <div class="drawer-backdrop hidden" id="roleModalBackdrop">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="roleModalTitle">
+      <div class="drawer-head">
+        <h3 id="roleModalTitle" data-i18n="roleModalTitle">Create Modular Role Config (Zero Migration)</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeRoleModalBtn" aria-label="Close">✕</button>
+      </div>
+      <form class="custom-role-form" id="customRoleForm">
+        <div class="form-row-2">
+          <label class="field-label">
+            <span data-i18n="fieldRoleName">Role Name</span>
+            <input type="text" id="newRoleName" class="field-input" placeholder="Cloud Infrastructure Renewal" required />
+          </label>
+          <label class="field-label">
+            <span data-i18n="fieldTenantId">Tenant ID</span>
+            <input type="text" id="newTenantId" class="field-input" value="tenant-custom" required />
+          </label>
+        </div>
+        <div class="form-row-3">
+          <label class="field-label">
+            <span data-i18n="fieldCurrency">Currency</span>
+            <select id="newCurrency" class="field-input">
+              <option value="USD">USD ($)</option>
+              <option value="RMB">RMB (¥)</option>
+              <option value="EUR">EUR (€)</option>
+            </select>
+          </label>
+          <label class="field-label">
+            <span data-i18n="fieldAnchor">Opening Anchor</span>
+            <input type="number" id="newAnchor" class="field-input" value="50000" min="1" step="any" required />
+          </label>
+          <label class="field-label">
+            <span data-i18n="fieldFloor">Concession Floor</span>
+            <input type="number" id="newFloor" class="field-input" value="40000" min="1" step="any" required />
+          </label>
+        </div>
+        <label class="field-label">
+          <span data-i18n="fieldCounterpart">Counterpart Persona</span>
+          <input type="text" id="newCounterpart" class="field-input" placeholder="Head of IT Operations" required />
+        </label>
+        <label class="field-label">
+          <span data-i18n="fieldBatna">BATNA Fallback</span>
+          <input type="text" id="newBatna" class="field-input" placeholder="6-month committed tier or alternate cloud vendor" required />
+        </label>
+        <label class="field-label">
+          <span data-i18n="fieldPolicySnippet">Initial Grounded Policy Doc</span>
+          <textarea id="newPolicyDoc" class="field-textarea" rows="3" placeholder="Hard floor 40,000 with Net 30 payment and 99.9% uptime SLA cap." required></textarea>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" id="cancelRoleModalBtn" data-i18n="cancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm" data-i18n="publishRoleBtn">Publish Role</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer-note">
+    <span data-i18n="footerText">RoleForge Negotiation Studio: FastAPI + pgvector-compatible isolated RAG + deterministic offline engine. Zero API keys required to evaluate live.</span>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

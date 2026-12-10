@@ -1,0 +1,9 @@
+[project]
+name = "roleforge-negotiation-studio"
+version = "1.0.0"
+description = "Modular multi-tenant AI Role & Isolated RAG Negotiation Simulator (FastAPI + pgvector + Zero-Key Bilingual Web Studio)"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
