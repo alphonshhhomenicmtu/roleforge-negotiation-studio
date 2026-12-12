@@ -18,6 +18,8 @@ Bilingual (CN / EN) **Modular AI Role & Isolated RAG Negotiation Simulator** bui
 
 ## Quick Start
 
+> **Requires Python 3.10+** (see `pyproject.toml`; uses PEP 604 `|` union annotations in Pydantic schemas).
+
 ```bash
 # 1. Run backend test suite (26+ automated tests, zero API keys required)
 pytest -q
